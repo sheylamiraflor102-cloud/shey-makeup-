@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glow Up Makeup - Tienda Online</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos generales y fuente Inter */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Slate-50 */
+        }
+        /* Color principal: un rosa vibrante */
+        .pink-primary {
+            background-color: #db2777; /* Pink-700 */
+        }
+        .pink-primary:hover {
+            background-color: #be185d; /* Pink-800 */
+        }
+        .text-pink-primary {
+            color: #db2777;
+        }
+        /* Estilo para el botón de Marca activa */
+        .nav-active {
+            border-bottom: 3px solid #db2777;
+            color: #db2777 !important;
+            font-weight: 600;
+        }
+
+        /* Estilo para el modal del carrito */
+        .cart-modal {
+            transition: transform 0.3s ease-in-out;
+        }
+        .cart-open {
+            transform: translateX(0%);
+        }
+        .cart-closed {
+            transform: translateX(100%);
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Navbar Fija -->
+    <header class="bg-white shadow-lg sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                
+                <!-- Logo -->
+                <a href="#" class="text-3xl font-extrabold text-pink-700 tracking-wider">
+                    Glow Up
+                </a>
+
+                <!-- Carrito de Compras -->
+                <button id="cart-button" class="relative p-2 rounded-full bg-pink-100 text-pink-700 hover:bg-pink-200 transition duration-150 ease-in-out">
+                    <!-- Icono de Carrito (Shopping Bag) -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                    <span id="cart-count" class="absolute -top-1 -right-1 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 transform translate-x-1/2 -translate-y-1/2 bg-red-600 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Menú de Marcas (Fijo y Responsivo) -->
+        <nav class="bg-gray-100 shadow-inner py-2 overflow-x-auto whitespace-nowrap scrollbar-hide">
+            <div id="brand-nav" class="flex justify-start sm:justify-center space-x-6 sm:space-x-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <!-- Los enlaces de las marcas se renderizarán aquí con JS -->
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        
+        <!-- Título de la Sección de Productos -->
+        <h2 class="text-4xl font-extrabold text-gray-900 mb-8" id="current-brand-title"></h2>
+        
+        <!-- Contenedor de Productos -->
+        <section id="products-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <!-- Las tarjetas de producto se renderizarán aquí con JS -->
+        </section>
+
+    </main>
+
+    <!-- Sidebar/Modal del Carrito de Compras -->
+    <div id="cart-sidebar" class="fixed top-0 right-0 h-full w-full sm:w-96 bg-white shadow-2xl z-50 p-6 cart-modal cart-closed">
+        <div class="flex justify-between items-center mb-6 border-b pb-4">
+            <h3 class="text-2xl font-bold text-pink-700">🛒 Carrito de Compras</h3>
+            <button id="close-cart-button" class="text-gray-500 hover:text-gray-900 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <!-- Lista de Items del Carrito -->
+        <div id="cart-items-list" class="space-y-4 h-3/5 overflow-y-auto pr-2">
+            <!-- Los items del carrito se renderizarán aquí -->
+            <p class="text-gray-500 text-center mt-8">Tu carrito está vacío.</p>
+        </div>
+
+        <!-- Resumen del Carrito -->
+        <div class="absolute bottom-0 left-0 w-full p-6 bg-white border-t-2 border-pink-100">
+            <div class="flex justify-between text-xl font-bold mb-4">
+                <span>Total:</span>
+                <span id="cart-total" class="text-pink-700">$0.00 MXN</span>
+            </div>
+            <button class="w-full py-3 rounded-xl text-white font-semibold text-lg pink-primary transition">
+                Finalizar Compra
+            </button>
+        </div>
+    </div>
+
+    <!-- Overlay (Para oscurecer el fondo cuando el carrito está abierto) -->
+    <div id="cart-overlay" class="hidden fixed inset-0 bg-black opacity-50 z-40"></div>
+
+    <script>
+        // --- DATA DE PRODUCTOS ---
+        const PRODUCTS = {
+            'pink-up': {
+                name: 'Pink Up',
+                products: [
+                    { id: 1, name: 'Labial Mate Larga Duración', price: 199.00, img: 'https://placehold.co/400x300/f0abf5/581c87?text=Pink+Up' },
+                    { id: 2, name: 'Paleta de Sombras "Galaxia"', price: 450.50, img: 'https://placehold.co/400x300/ec4899/ffffff?text=Pink+Up+Sombras' },
+                    { id: 3, name: 'Base Líquida HD', price: 320.00, img: 'https://placehold.co/400x300/fbcfe8/be185d?text=Pink+Up+Base' }
+                ]
+            },
+            'bissu': {
+                name: 'Bissú',
+                products: [
+                    { id: 4, name: 'Polvo Compacto', price: 95.00, img: 'https://placehold.co/400x300/94a3b8/1e293b?text=Bissu' },
+                    { id: 5, name: 'Rubor Compacto', price: 75.00, img: 'https://placehold.co/400x300/4c7c8c/f0f9ff?text=Bissu+Rubor' },
+                    { id: 6, name: 'Tinta Mate para Labios', price: 110.00, img: 'https://placehold.co/400x300/f7c197/584c40?text=Bissu+Tinta' }
+                ]
+            },
+            'mac-cosmetics': {
+                name: 'MAC Cosmetics',
+                products: [
+                    { id: 7, name: 'Studio Fix Fluid (SPF 15)', price: 750.00, img: 'https://placehold.co/400x300/8c8c8c/ffffff?text=MAC+Base' },
+                    { id: 8, name: 'Delineador Líquido Pro', price: 420.00, img: 'https://placehold.co/400x300/000000/ffffff?text=MAC+Delineador' },
+                    { id: 9, name: 'Prep + Prime Fix+', price: 650.00, img: 'https://placehold.co/400x300/cccccc/000000?text=MAC+Primer' }
+                ]
+            },
+            'nars': {
+                name: 'NARS',
+                products: [
+                    { id: 10, name: 'Radiant Creamy Concealer', price: 580.00, img: 'https://placehold.co/400x300/f0b297/3c1d0f?text=NARS' },
+                    { id: 11, name: 'Orgasm Blush', price: 620.00, img: 'https://placehold.co/400x300/f8a8b1/721820?text=NARS+Blush' }
+                ]
+            },
+            'nyx': {
+                name: 'NYX',
+                products: [
+                    { id: 12, name: 'Epic Ink Liner', price: 250.00, img: 'https://placehold.co/400x300/f0abf5/581c87?text=NYX' },
+                    { id: 13, name: 'Soft Matte Lip Cream', price: 180.00, img: 'https://placehold.co/400x300/fbcfe8/be185d?text=NYX+Labial' }
+                ]
+            },
+            'huda-beauty': {
+                name: 'Huda Beauty',
+                products: [
+                    { id: 14, name: 'Paleta de Sombras Nude', price: 1200.00, img: 'https://placehold.co/400x300/4c1d95/f0f9ff?text=Huda+Beauty' },
+                    { id: 15, name: 'FauxFilter Foundation', price: 950.00, img: 'https://placehold.co/400x300/94a3b8/1e293b?text=Huda+Base' }
+                ]
+            }
+        };
+
+        // --- ESTADO GLOBAL ---
+        let cart = []; // Array para almacenar los productos en el carrito: { id, name, price, quantity }
+        let currentBrand = 'pink-up'; // Marca inicial
+
+        // --- ELEMENTOS DEL DOM ---
+        const brandNavElement = document.getElementById('brand-nav');
+        const productsContainer = document.getElementById('products-container');
+        const currentBrandTitle = document.getElementById('current-brand-title');
+        const cartSidebar = document.getElementById('cart-sidebar');
+        const cartOverlay = document.getElementById('cart-overlay');
+        const cartButton = document.getElementById('cart-button');
+        const closeCartButton = document.getElementById('close-cart-button');
+        const cartCountElement = document.getElementById('cart-count');
+        const cartItemsList = document.getElementById('cart-items-list');
+        const cartTotalElement = document.getElementById('cart-total');
+
+        // --- FUNCIONALIDAD DE NAVEGACIÓN ---
+
+        // Genera los botones de navegación de las marcas
+        function renderBrandNavigation() {
+            brandNavElement.innerHTML = ''; // Limpiar
+            Object.keys(PRODUCTS).forEach(brandKey => {
+                const brand = PRODUCTS[brandKey];
+                const isActive = brandKey === currentBrand;
+                
+                const button = document.createElement('a');
+                button.href = '#';
+                button.textContent = brand.name;
+                button.className = `px-3 py-2 rounded-lg text-gray-600 hover:text-pink-700 transition duration-150 ease-in-out font-medium ${isActive ? 'nav-active' : ''}`;
+                button.onclick = (e) => {
+                    e.preventDefault();
+                    switchBrand(brandKey);
+                };
+                brandNavElement.appendChild(button);
+            });
+        }
+
+        // Cambia la marca visible y actualiza el renderizado
+        function switchBrand(brandKey) {
+            currentBrand = brandKey;
+            renderBrandNavigation();
+            renderProducts(currentBrand);
+        }
+
+        // --- FUNCIONALIDAD DE PRODUCTOS ---
+
+        // Renderiza las tarjetas de producto de la marca actual
+        function renderProducts(brandKey) {
+            productsContainer.innerHTML = ''; // Limpiar
+            const brandData = PRODUCTS[brandKey];
+            currentBrandTitle.textContent = `Explora ${brandData.name}`;
+
+            brandData.products.forEach(product => {
+                const productCard = document.createElement('div');
+                productCard.className = 'bg-white rounded-xl shadow-lg hover:shadow-xl transition duration-300 overflow-hidden border border-gray-100';
+                
+                // Formateo del precio a moneda local
+                const priceFormatted = product.price.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+
+                productCard.innerHTML = `
+                    <div class="h-48 bg-gray-100 flex items-center justify-center text-gray-500 font-semibold" 
+                         style="background-image: url('${product.img}'); background-size: cover; background-position: center;">
+                    </div>
+                    <div class="p-5">
+                        <span class="inline-block bg-pink-100 text-pink-700 text-xs font-semibold px-3 py-1 rounded-full mb-2">${brandData.name}</span>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">${product.name}</h3>
+                        <p class="text-xl text-pink-primary font-extrabold mb-4">${priceFormatted}</p>
+                        <button onclick="addToCart(${product.id})" class="w-full py-2 rounded-lg text-white font-semibold pink-primary transition flex items-center justify-center space-x-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            <span>Añadir al Carrito</span>
+                        </button>
+                    </div>
+                `;
+                productsContainer.appendChild(productCard);
+            });
+        }
+
+        // --- FUNCIONALIDAD DEL CARRITO ---
+
+        // Función global para encontrar un producto por ID
+        function getProductById(id) {
+            for (const brandKey in PRODUCTS) {
+                const product = PRODUCTS[brandKey].products.find(p => p.id === id);
+                if (product) return product;
+            }
+            return null;
+        }
+
+        // Añade un producto al carrito
+        window.addToCart = (id) => {
+            const product = getProductById(id);
+            if (!product) return;
+
+            const existingItem = cart.find(item => item.id === id);
+
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    brand: PRODUCTS[Object.keys(PRODUCTS).find(key => PRODUCTS[key].products.some(p => p.id === id))].name,
+                    quantity: 1
+                });
+            }
+            renderCart();
+            openCart();
+        };
+
+        // Cambia la cantidad de un producto en el carrito
+        window.updateQuantity = (id, change) => {
+            const item = cart.find(item => item.id === id);
+            if (!item) return;
+
+            item.quantity += change;
+
+            if (item.quantity <= 0) {
+                cart = cart.filter(item => item.id !== id);
+            }
+            renderCart();
+        };
+        
+        // Renderiza el contenido del carrito
+        function renderCart() {
+            cartItemsList.innerHTML = '';
+            let total = 0;
+
+            if (cart.length === 0) {
+                cartItemsList.innerHTML = '<p class="text-gray-500 text-center mt-8">Tu carrito está vacío. ¡Empieza a añadir productos!</p>';
+                cartCountElement.textContent = '0';
+            } else {
+                cart.forEach(item => {
+                    const subtotal = item.price * item.quantity;
+                    total += subtotal;
+
+                    const priceFormatted = item.price.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+                    const subtotalFormatted = subtotal.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+                    
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'flex items-center space-x-4 p-3 bg-gray-50 rounded-lg shadow-sm';
+                    itemElement.innerHTML = `
+                        <div class="flex-grow">
+                            <h4 class="font-semibold text-gray-900">${item.name}</h4>
+                            <p class="text-xs text-gray-500 mb-1">${item.brand}</p>
+                            <p class="text-sm font-medium text-pink-700">${priceFormatted} x ${item.quantity}</p>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <p class="font-bold text-base text-gray-800">${subtotalFormatted}</p>
+                            <div class="flex items-center space-x-1 mt-1">
+                                <button onclick="updateQuantity(${item.id}, -1)" class="p-1 text-sm text-white bg-gray-400 hover:bg-gray-500 rounded-full w-6 h-6 flex items-center justify-center transition">-</button>
+                                <span class="text-sm">${item.quantity}</span>
+                                <button onclick="updateQuantity(${item.id}, 1)" class="p-1 text-sm text-white pink-primary hover:bg-pink-800 rounded-full w-6 h-6 flex items-center justify-center transition">+</button>
+                            </div>
+                        </div>
+                    `;
+                    cartItemsList.appendChild(itemElement);
+                });
+
+                cartCountElement.textContent = cart.reduce((acc, item) => acc + item.quantity, 0);
+            }
+
+            cartTotalElement.textContent = total.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+        }
+
+        // Abre el modal del carrito
+        function openCart() {
+            cartSidebar.classList.remove('cart-closed');
+            cartSidebar.classList.add('cart-open');
+            cartOverlay.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; // Evita el scroll del fondo
+        }
+
+        // Cierra el modal del carrito
+        function closeCart() {
+            cartSidebar.classList.remove('cart-open');
+            cartSidebar.classList.add('cart-closed');
+            cartOverlay.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        // --- INICIALIZACIÓN DE LA APLICACIÓN ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Inicializar la navegación de marcas
+            renderBrandNavigation();
+            // Inicializar la vista de productos con la primera marca
+            renderProducts(currentBrand);
+            // Inicializar el carrito (muestra 0 items)
+            renderCart();
+
+            // Event Listeners para el carrito
+            cartButton.addEventListener('click', openCart);
+            closeCartButton.addEventListener('click', closeCart);
+            cartOverlay.addEventListener('click', closeCart);
+        });
+
+    </script>
+</body>
+</html>
